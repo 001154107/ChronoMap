@@ -8,7 +8,10 @@ export async function POST(request: NextRequest) {
   try {
     const { minYear, maxYear, bounds, isDeepScan = false } = await request.json();
     
+    console.log('[API] Fetch request:', { minYear, maxYear, bounds, isDeepScan });
+    
     if (!bounds || typeof bounds.north === 'undefined') {
+      console.log('[API] Missing bounds, returning empty');
       return NextResponse.json({ events: [] });
     }
     
@@ -75,10 +78,12 @@ export async function POST(request: NextRequest) {
     }
     
     if (!res.ok) {
+      console.error('[API] Wikidata response not OK:', res.status, res.statusText);
       return NextResponse.json({ events: [] });
     }
     
     const data = await res.json();
+    console.log('[API] Wikidata response:', data.results.bindings.length, 'events');
     
     const events = data.results.bindings.map((r: any) => {
       const coords = r.coord.value.replace('Point(', '').replace(')', '').split(' ');
@@ -96,6 +101,7 @@ export async function POST(request: NextRequest) {
       };
     });
     
+    console.log('[API] Returning', events.length, 'events');
     return NextResponse.json({ events });
   } catch (error) {
     console.error('Error fetching history data:', error);

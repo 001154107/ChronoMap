@@ -14,7 +14,7 @@ export default function Home() {
   const [events, setEvents] = useState<HistoricalEvent[]>(INITIAL_EVENTS);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
   
-  const [centerYear, setCenterYear] = useState(2024);
+  const [centerYear, setCenterYear] = useState(1700);
   const [zoomLevel, setZoomLevel] = useState(2); 
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>({ lat: 20, lng: 0 });
   const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
@@ -50,6 +50,7 @@ export default function Home() {
       if (lensActive) return; // Don't fetch in background when lens is active
       
       const timeWindow = 1500 * zoomLevel;
+      console.log('[Frontend] Starting background fetch...', { centerYear, timeWindow, mapBounds });
       
       try {
         const response = await fetch('/api/history/fetch', {
@@ -64,13 +65,17 @@ export default function Home() {
         });
         
         const data = await response.json();
+        console.log('[Frontend] Background fetch response:', data.events?.length || 0, 'events');
         
         if (data.events && data.events.length > 0) {
+          console.log('[Frontend] Adding', data.events.length, 'new events');
           setEvents(prev => {
             const existing = new Set(prev.map(e => e.id));
             const uniqueNew = data.events.filter((e: HistoricalEvent) => !existing.has(e.id));
             return [...prev, ...uniqueNew];
           });
+        } else {
+          console.log('[Frontend] No new events found');
         }
       } catch (error) {
         console.error('Failed to fetch events:', error);
@@ -82,6 +87,7 @@ export default function Home() {
 
   const handleLensScan = async (bounds: MapBounds) => {
     if (!lensActive) return;
+    console.log('[Frontend] Lens scan triggered:', bounds);
     setIsLoading(true);
     
     try {
@@ -95,13 +101,17 @@ export default function Home() {
       });
       
       const data = await response.json();
+      console.log('[Frontend] Lens scan response:', data.events?.length || 0, 'events');
       
       if (data.events && data.events.length > 0) {
+        console.log('[Frontend] Adding', data.events.length, 'lens scan events');
         setEvents(prev => {
           const existing = new Set(prev.map(e => e.id));
           const uniqueNew = data.events.filter((e: HistoricalEvent) => !existing.has(e.id));
           return [...prev, ...uniqueNew];
         });
+      } else {
+        console.log('[Frontend] No events found in lens scan');
       }
     } catch (error) {
       console.error('Lens scan failed:', error);
